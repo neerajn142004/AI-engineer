@@ -1,0 +1,1701 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VisionOps Studio — Enterprise Computer Vision, Edge AI & MLOps Platform</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            obsidian: '#090d16',
+            panel: '#111827',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #090d16; }
+    ::-webkit-scrollbar-thumb { background: #1f2937; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #374151; }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: #1f2937;
+      height: 5px;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #06b6d4;
+      cursor: pointer;
+      border: 2px solid #090d16;
+    }
+
+    @keyframes stagePulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(6, 182, 212, 0.45); }
+      50% { box-shadow: 0 0 0 7px rgba(6, 182, 212, 0); }
+    }
+    .stage-active {
+      animation: stagePulse 1.2s infinite;
+      border-color: #06b6d4 !important;
+      background-color: rgba(6, 182, 212, 0.14) !important;
+    }
+    .stage-done {
+      border-color: #10b981 !important;
+      background-color: rgba(16, 185, 129, 0.14) !important;
+    }
+  </style>
+</head>
+<body class="bg-[#090d16] text-slate-200 font-sans antialiased selection:bg-cyan-500/30 selection:text-cyan-200 overflow-x-hidden">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Mobile Sidebar Backdrop -->
+  <div id="sidebar-backdrop" onclick="toggleSidebar()" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-30 hidden lg:hidden"></div>
+
+  <div class="flex h-screen overflow-hidden">
+    <!-- ==================== LEFT SIDEBAR ==================== -->
+    <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 z-40 w-64 bg-[#090d16] border-r border-[#1f2937] flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out shrink-0">
+      <!-- Brand Header -->
+      <div class="h-14 px-4 flex items-center justify-between border-b border-[#1f2937]">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-cyan-400 via-blue-500 to-violet-600 flex items-center justify-center shadow-lg shadow-cyan-500/20">
+            <i data-lucide="scan-eye" class="w-4 h-4 text-white"></i>
+          </div>
+          <div>
+            <div class="text-sm font-bold tracking-tight text-white leading-none">VisionOps Studio</div>
+            <div class="text-[10px] font-mono text-cyan-400 tracking-wider uppercase mt-0.5">CV • Edge AI • MLOps</div>
+          </div>
+        </div>
+        <button onclick="toggleSidebar()" class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Navigation -->
+      <nav class="flex-1 overflow-y-auto p-3 space-y-1">
+        <div class="px-2.5 pb-1.5 pt-1 text-[10px] font-mono font-semibold uppercase tracking-wider text-slate-500">Engineering Modules</div>
+
+        <button onclick="switchTab('vision')" id="nav-vision" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left text-xs font-medium transition-all bg-cyan-500/10 text-cyan-300 border border-cyan-500/30">
+          <i data-lucide="video" class="w-4 h-4 shrink-0"></i>
+          <div class="truncate">
+            <div>Vision & Multimodal</div>
+            <div class="text-[10px] text-slate-400 font-normal">60 FPS CV + Gemini VLM</div>
+          </div>
+        </button>
+
+        <button onclick="switchTab('edge')" id="nav-edge" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left text-xs font-medium transition-all text-slate-400 hover:text-slate-200 hover:bg-[#111827] border border-transparent">
+          <i data-lucide="cpu" class="w-4 h-4 shrink-0"></i>
+          <div class="truncate">
+            <div>Edge & Quantization</div>
+            <div class="text-[10px] text-slate-500 font-normal">TensorRT, ONNX & INT8</div>
+          </div>
+        </button>
+
+        <button onclick="switchTab('active')" id="nav-active" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left text-xs font-medium transition-all text-slate-400 hover:text-slate-200 hover:bg-[#111827] border border-transparent">
+          <i data-lucide="layers" class="w-4 h-4 shrink-0"></i>
+          <div class="truncate">
+            <div>Active Learning & Evals</div>
+            <div class="text-[10px] text-slate-500 font-normal">Triage, PR Curve & Matrix</div>
+          </div>
+        </button>
+
+        <button onclick="switchTab('mlops')" id="nav-mlops" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left text-xs font-medium transition-all text-slate-400 hover:text-slate-200 hover:bg-[#111827] border border-transparent">
+          <i data-lucide="activity" class="w-4 h-4 shrink-0"></i>
+          <div class="truncate">
+            <div>MLOps Drift & Canary</div>
+            <div class="text-[10px] text-slate-500 font-normal">Registry, PSI & CI/CD</div>
+          </div>
+        </button>
+
+        <button onclick="switchTab('arch')" id="nav-arch" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left text-xs font-medium transition-all text-slate-400 hover:text-slate-200 hover:bg-[#111827] border border-transparent">
+          <i data-lucide="terminal-square" class="w-4 h-4 shrink-0"></i>
+          <div class="truncate">
+            <div>Production Code Lab</div>
+            <div class="text-[10px] text-slate-500 font-normal">Triton, FastAPI & DVC</div>
+          </div>
+        </button>
+
+        <div class="pt-3 pb-1 px-2.5 text-[10px] font-mono font-semibold uppercase tracking-wider text-slate-500">Hiring & Verification</div>
+
+        <button onclick="switchTab('jd')" id="nav-jd" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left text-xs font-medium transition-all text-slate-400 hover:text-slate-200 hover:bg-[#111827] border border-transparent">
+          <i data-lucide="briefcase" class="w-4 h-4 shrink-0 text-emerald-400"></i>
+          <div class="truncate">
+            <div class="flex items-center gap-1.5">Recruiter JD Matcher <span class="px-1.5 py-0.5 text-[9px] rounded bg-emerald-500/20 text-emerald-300 font-mono">PROOF</span></div>
+            <div class="text-[10px] text-slate-500 font-normal">CV / Edge / MLOps Roles</div>
+          </div>
+        </button>
+      </nav>
+
+      <!-- Sidebar Footer -->
+      <div class="p-3 border-t border-[#1f2937] bg-[#111827]/60">
+        <div class="flex items-center justify-between text-[11px] text-slate-400 mb-1">
+          <span class="font-mono">Multimodal VLM</span>
+          <span class="flex items-center gap-1 text-emerald-400 font-mono"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> API Ready</span>
+        </div>
+        <div class="text-[10px] text-slate-500 font-mono truncate">gemini-3-flash-preview</div>
+      </div>
+    </aside>
+
+    <!-- ==================== MAIN CONTENT AREA ==================== -->
+    <div class="flex-1 flex flex-col min-w-0 overflow-hidden">
+      <!-- Top Telemetry Status Bar -->
+      <header class="h-14 bg-[#090d16]/95 backdrop-blur border-b border-[#1f2937] px-4 flex items-center justify-between gap-3 shrink-0 z-20">
+        <div class="flex items-center gap-3 min-w-0">
+          <button onclick="toggleSidebar()" class="lg:hidden p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800">
+            <i data-lucide="menu" class="w-4 h-4"></i>
+          </button>
+          <h1 id="header-title" class="text-sm font-semibold text-white truncate">Real-Time Vision & Multimodal Studio</h1>
+          <span id="header-badge" class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono bg-cyan-500/10 text-cyan-300 border border-cyan-500/20">
+            60 FPS Canvas + VLM
+          </span>
+        </div>
+
+        <!-- Live GPU Telemetry Pills -->
+        <div class="flex items-center gap-2 text-[11px] font-mono shrink-0">
+          <div class="hidden xl:flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#111827] border border-[#1f2937]">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span class="text-slate-400">TensorRT:</span>
+            <span class="text-emerald-400 font-semibold">Active (FP16)</span>
+          </div>
+          <div class="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#111827] border border-[#1f2937]">
+            <i data-lucide="gauge" class="w-3.5 h-3.5 text-cyan-400"></i>
+            <span id="top-fps" class="text-cyan-300 font-semibold">60 FPS</span>
+            <span class="text-slate-600">|</span>
+            <span id="top-latency" class="text-amber-300">6.4ms</span>
+          </div>
+          <div class="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#111827] border border-[#1f2937]">
+            <i data-lucide="git-branch" class="w-3.5 h-3.5 text-violet-400"></i>
+            <span id="top-model-ver" class="text-violet-300 font-semibold">v2.4-prod</span>
+          </div>
+          <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-300">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">API Ready</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- Main Scrollable Viewport -->
+      <main class="flex-1 overflow-y-auto p-4 lg:p-5 space-y-5">
+
+        <!-- ===================================================================== -->
+        <!-- MODULE 1: REAL-TIME VISION & MULTIMODAL STUDIO                        -->
+        <!-- ===================================================================== -->
+        <section id="tab-vision" class="workspace-tab space-y-4">
+          <!-- Scene & Input Source Bar -->
+          <div class="bg-[#111827] border border-[#1f2937] rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button onclick="setVisionScene('factory')" id="scene-btn-factory" class="scene-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-cyan-500/15 text-cyan-300 border border-cyan-500/40">
+                Smart Factory & PPE
+              </button>
+              <button onclick="setVisionScene('traffic')" id="scene-btn-traffic" class="scene-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-[#090d16] text-slate-400 hover:text-white border border-[#1f2937]">
+                Traffic & Railway Safety
+              </button>
+              <button onclick="setVisionScene('retail')" id="scene-btn-retail" class="scene-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-[#090d16] text-slate-400 hover:text-white border border-[#1f2937]">
+                Retail & Showroom
+              </button>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="toggleWebcamMode()" id="btn-webcam" class="px-3 py-1.5 rounded-lg text-xs font-mono bg-[#090d16] hover:bg-slate-800 text-slate-300 border border-[#1f2937] flex items-center gap-1.5">
+                <i data-lucide="camera" class="w-3.5 h-3.5 text-cyan-400"></i> Live Webcam
+              </button>
+              <label class="px-3 py-1.5 rounded-lg text-xs font-mono bg-[#090d16] hover:bg-slate-800 text-slate-300 border border-[#1f2937] flex items-center gap-1.5 cursor-pointer">
+                <i data-lucide="upload" class="w-3.5 h-3.5 text-violet-400"></i> Upload Image
+                <input id="vision-upload-input" type="file" accept="image/*" onchange="handleImageUpload(event)" class="hidden" />
+              </label>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <!-- Left/Center: Live Canvas Feed + VLM Inspector -->
+            <div class="lg:col-span-8 space-y-4">
+              <!-- Canvas Container -->
+              <div class="bg-[#111827] border border-[#1f2937] rounded-xl overflow-hidden relative">
+                <div class="px-3.5 py-2 bg-[#090d16]/80 border-b border-[#1f2937] flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
+                  <div class="flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>
+                    <span id="feed-label" class="text-slate-200">CAM-01 // SMART FACTORY CONVEYOR & PPE</span>
+                  </div>
+                  <div class="flex items-center gap-3 text-slate-400">
+                    <span>FPS: <strong id="cv-fps" class="text-cyan-300">60</strong></span>
+                    <span>Inf: <strong id="cv-inf-ms" class="text-emerald-300">6.4ms</strong></span>
+                    <span>Detections: <strong id="cv-det-count" class="text-white">0</strong></span>
+                  </div>
+                </div>
+                <div class="relative w-full aspect-video bg-[#05080f]">
+                  <video id="webcam-video" autoplay playsinline muted class="hidden"></video>
+                  <canvas id="vision-canvas" class="w-full h-full block"></canvas>
+                </div>
+                <!-- Class Filter Pills -->
+                <div id="class-filter-bar" class="px-3.5 py-2.5 bg-[#090d16]/80 border-t border-[#1f2937] flex flex-wrap items-center gap-1.5"></div>
+              </div>
+
+              <!-- Multimodal VLM Scene Inspector (Gemini API) -->
+              <div class="bg-[#111827] border border-[#1f2937] rounded-xl p-4 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h2 class="text-xs font-semibold uppercase tracking-wider text-white flex items-center gap-1.5">
+                      <i data-lucide="sparkles" class="w-3.5 h-3.5 text-violet-400"></i> Multimodal VLM Scene Inspector (Gemini Vision)
+                    </h2>
+                    <p class="text-[11px] text-slate-400">Captures the live canvas/webcam frame as Base64 JPEG and runs multimodal reasoning.</p>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <select id="vlm-prompt-mode" class="bg-[#090d16] border border-[#1f2937] rounded-lg px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-cyan-400">
+                      <option value="safety">Safety & Anomaly Audit</option>
+                      <option value="json">Structured JSON Scene Extraction</option>
+                      <option value="rca">Root Cause & Corrective Action</option>
+                    </select>
+                    <button onclick="runVlmInspection()" id="btn-run-vlm" class="px-3.5 py-1.5 rounded-lg bg-violet-500 hover:bg-violet-400 text-white text-xs font-semibold flex items-center gap-1.5 shadow-lg shadow-violet-500/20">
+                      <i data-lucide="scan" class="w-3.5 h-3.5"></i> Capture Frame & Run VLM Analysis
+                    </button>
+                  </div>
+                </div>
+                <div class="relative">
+                  <div class="flex items-center justify-between text-[10px] font-mono text-slate-400 mb-1">
+                    <span id="vlm-status-label">Ready to capture current frame</span>
+                    <span id="vlm-latency-label"></span>
+                  </div>
+                  <pre id="vlm-output" class="bg-[#090d16] border border-[#1f2937] rounded-lg p-3 text-xs font-mono text-cyan-200 overflow-x-auto max-h-56 whitespace-pre-wrap leading-relaxed">Click "Capture Frame & Run VLM Analysis" to inspect the live video feed with Gemini Vision.</pre>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Column: Real-Time CV Controls & Alerts -->
+            <div class="lg:col-span-4 space-y-4">
+              <!-- Thresholds & Overlays -->
+              <div class="bg-[#111827] border border-[#1f2937] rounded-xl p-4 space-y-4">
+                <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+                  <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-cyan-400"></i> Real-Time CV Controls
+                </h2>
+
+                <!-- Confidence -->
+                <div class="space-y-1">
+                  <div class="flex justify-between text-xs">
+                    <span class="text-slate-400">Confidence Threshold</span>
+                    <span id="val-conf" class="font-mono text-cyan-300">0.45</span>
+                  </div>
+                  <input id="slider-conf" type="range" min="0.10" max="0.95" step="0.05" value="0.45" oninput="updateCvParams()" class="w-full" />
+                </div>
+
+                <!-- NMS IoU -->
+                <div class="space-y-1">
+                  <div class="flex justify-between text-xs">
+                    <span class="text-slate-400">NMS IoU Threshold</span>
+                    <span id="val-iou" class="font-mono text-cyan-300">0.50</span>
+                  </div>
+                  <input id="slider-iou" type="range" min="0.10" max="0.90" step="0.05" value="0.50" oninput="updateCvParams()" class="w-full" />
+                </div>
+
+                <!-- Visual Overlays -->
+                <div class="space-y-2.5 pt-2 border-t border-[#1f2937] text-xs">
+                  <label class="flex items-center justify-between cursor-pointer">
+                    <span class="text-slate-300">Bounding Boxes & Scores</span>
+                    <input id="chk-bbox" type="checkbox" checked class="w-4 h-4 accent-cyan-400 rounded cursor-pointer" />
+                  </label>
+                  <label class="flex items-center justify-between cursor-pointer">
+                    <span class="text-slate-300">Segmentation Masks (Polygons)</span>
+                    <input id="chk-seg" type="checkbox" checked class="w-4 h-4 accent-cyan-400 rounded cursor-pointer" />
+                  </label>
+                  <label class="flex items-center justify-between cursor-pointer">
+                    <span class="text-slate-300">BoT-SORT Tracking IDs & Trails</span>
+                    <input id="chk-track" type="checkbox" checked class="w-4 h-4 accent-cyan-400 rounded cursor-pointer" />
+                  </label>
+                  <label class="flex items-center justify-between cursor-pointer">
+                    <span class="text-slate-300">ROI Intrusion Zone Engine</span>
+                    <input id="chk-roi" type="checkbox" checked class="w-4 h-4 accent-rose-500 rounded cursor-pointer" />
+                  </label>
+                </div>
+              </div>
+
+              <!-- Live Object Counts -->
+              <div class="bg-[#111827] border border-[#1f2937] rounded-xl p-4 space-y-2.5">
+                <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+                  <i data-lucide="bar-chart-2" class="w-3.5 h-3.5 text-emerald-400"></i> Live Object Counts
+                </h3>
+                <div id="live-class-counts" class="grid grid-cols-2 gap-2 text-xs font-mono"></div>
+              </div>
+
+              <!-- Active Alerts Log -->
+              <div class="bg-[#111827] border border-[#1f2937] rounded-xl p-4 space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+                    <i data-lucide="bell-ring" class="w-3.5 h-3.5 text-rose-400"></i> Active Zone & Anomaly Alerts
+                  </h3>
+                  <button onclick="clearAlerts()" class="text-[10px] font-mono text-slate-400 hover:text-white">Clear</button>
+                </div>
+                <div id="cv-alerts-log" class="space-y-1.5 max-h-44 overflow-y-auto text-[11px] font-mono">
+                  <div class="text-slate-500 italic">Monitoring ROI zone & anomalies...</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- MODULE 2: EDGE OPTIMIZATION & QUANTIZATION LAB                        -->
+        <!-- ===================================================================== -->
+        <section id="tab-edge" class="workspace-tab hidden space-y-4">
+          <div class="bg-[#111827] border border-[#1f2937] rounded-xl p-4 space-y-4">
+            <div>
+              <h2 class="text-sm font-semibold text-white flex items-center gap-2">
+                <i data-lucide="cpu" class="w-4 h-4 text-cyan-400"></i> Edge Optimization & TensorRT Quantization Profiler
+              </h2>
+              <p class="text-xs text-slate-400">Benchmark model architectures across datacenter & edge hardware with FP16/INT8 quantization and dynamic batching.</p>
+            </div>
+
+            <!-- Configuration Selectors -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 text-xs">
+              <div>
+                <label class="block text-[10px] font-mono text-slate-400 uppercase mb-1">Model Architecture</label>
+                <select id="edge-model" onchange="updateEdgeProfiler()" class="w-full bg-[#090d16] border border-[#1f2937] rounded-lg px-2.5 py-2 text-white">
+                  <option value="yolov8n">YOLOv8n (3.2M)</option>
+                  <option value="yolov8m" selected>YOLOv8m (25.9M)</option>
+                  <option value="rtdetr">RT-DETR-L (32.0M)</option>
+                  <option value="convnext">ConvNeXt-Tiny (28.6M)</option>
+                  <option value="mobilesam">MobileSAM (9.6M)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[10px] font-mono text-slate-400 uppercase mb-1">Target Hardware</label>
+                <select id="edge-hw" onchange="updateEdgeProfiler()" class="w-full bg-[#090d16] border border-[#1f2937] rounded-lg px-2.5 py-2 text-white">
+                  <option value="a100">NVIDIA A100 80GB</option>
+                  <option value="rtx4060">RTX 4060 Laptop GPU</option>
+                  <option value="orin" selected>Jetson Orin Nano (15W)</option>
+                  <option value="arm">Edge CPU / ARM64</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[10px] font-mono text-slate-400 uppercase mb-1">Precision</label>
+                <select id="edge-prec" onchange="updateEdgeProfiler()" class="w-full bg-[#090d16] border border-[#1f2937] rounded-lg px-2.5 py-2 text-white">
+                  <option value="fp32">FP32 (Baseline)</option>
+                  <option value="fp16" selected>FP16 (Half)</option>
+                  <option value="int8_ptq">INT8 PTQ</option>
+                  <option value="int8_qat">INT8 QAT</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[10px] font-mono text-slate-400 uppercase mb-1">Runtime Engine</label>
+                <select id="edge-runtime" onchange="updateEdgeProfiler()" class="w-full bg-[#090d16] border border-[#1f2937] rounded-lg px-2.5 py-2 text-white">
+                  <option value="pytorch">PyTorch Eager</option>
+                  <option value="onnx">ONNX Runtime</option>
+                  <option value="trt" selected>TensorRT 10</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[10px] font-mono text-slate-400 uppercase mb-1">Input Resolution</label>
+                <select id="edge-res" onchange="updateEdgeProfiler()" class="w-full bg-[#090d16] border border-[#1f2937] rounded-lg px-2.5 py-2 text-white">
+                  <option value="320">320 × 320</option>
+                  <option value="640" selected>640 × 640</option>
+                  <option value="1280">1280 × 1280</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[10px] font-mono text-slate-400 uppercase mb-1">Batch Size</label>
+                <select id="edge-batch" onchange="updateEdgeProfiler()" class="w-full bg-[#090d16] border border-[#1f2937] rounded-lg px-2.5 py-2 text-white">
+                  <option value="1" selected>Batch 1 (Real-Time)</option>
+                  <option value="4">Batch 4</option>
+                  <option value="8">Batch 8</option>
+                  <option value="16">Batch 16 (Throughput)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- 6 Live KPI Cards -->
+          <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+            <div class="bg-[#111827] border border-[#1f2937] rounded-xl p-3.5">
+              <div class="text-[10px] font-mono text-slate-400 uppercase">Latency (p50)</div>
+              <div id="kpi-lat" class="text-xl font-bold font-mono text-cyan-400 mt-1">8.2 ms</div>
+            </div>
+            <div class="bg-[#111827] border border-[#1f2937] rounded-xl p-3.5">
+              <div class="text-[10px] font-mono text-slate-400 uppercase">Throughput</div>
+              <div id="kpi-fps" class="text-xl font-bold font-mono text-emerald-400 mt-1">122 FPS</div>
+            </div>
+            <div class="bg-[#111827] border border-[#1f2937] rounded-xl p-3.5">
+              <div class="text-[10px] font-mono text-slate-400 uppercase">Peak VRAM</div>
+              <div id="kpi-vram" class="text-xl font-bold font-mono text-violet-400 mt-1">610 MB</div>
+            </div>
+            <div class="bg-[#111827] border border-[#1f2937] rounded-xl p-3.5">
+              <div class="text-[10px] font-mono text-slate-400 uppercase">Model Size</div>
+              <div id="kpi-size" class="text-xl font-bold font-mono text-amber-400 mt-1">51.8 MB</div>
+            </div>
+            <div class="bg-[#111827] border border-[#1f2937] rounded-xl p-3.5">
+              <div class="text-[10px] font-mono text-slate-400 uppercase">mAP@50:95</div>
+              <div id="kpi-map" class="text-xl font-bold font-mono text-white mt-1">50.1%</div>
+            </div>
+            <div class="bg-[#111827] border border-[#1f2937] rounded-xl p-3.5">
+              <div class="text-[10px] font-mono text-slate-400 uppercase">Power Eff.</div>
+              <div id="kpi-eff" class="text-xl font-bold font-mono text-cyan-300 mt-1">8.1 FPS/W</div>
+            </div>
+          </div>
+
+          <!-- Pareto Frontier Chart & Dynamic CLI Command -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div class="lg:col-span-7 bg-[#111827] border border-[#1f2937] rounded-xl p-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-300">FP32 Baseline vs Optimized Speedup & Footprint</h3>
+                <span id="edge-speedup-badge" class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-[11px] font-mono font-semibold">3.4x Speedup</span>
+              </div>
+              <div id="edge-pareto-chart" class="bg-[#090d16] border border-[#1f2937] rounded-lg p-4 space-y-4"></div>
+            </div>
+
+            <div class="lg:col-span-5 bg-[#111827] border border-[#1f2937] rounded-xl p-4 flex flex-col justify-between space-y-3">
+              <div class="space-y-2">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-300">Generated Export / Build CLI</h3>
+                  <button onclick="copyElementText('edge-cli-cmd')" class="text-[11px] font-mono text-cyan-400 hover:text-cyan-300 flex items-center gap-1">
+                    <i data-lucide="copy" class="w-3 h-3"></i> Copy CLI
+                  </button>
+                </div>
+                <pre id="edge-cli-cmd" class="bg-[#090d16] border border-[#1f2937] rounded-lg p-3 text-[11px] font-mono text-emerald-300 overflow-x-auto whitespace-pre-wrap leading-relaxed"></pre>
+              </div>
+              <div class="text-[11px] text-slate-400 bg-[#090d16] border border-[#1f2937] rounded-lg p-3">
+                <strong class="text-cyan-300 font-mono">Tip:</strong> Switching to <code class="text-amber-300">INT8 QAT</code> with <code class="text-cyan-300">TensorRT 10</code> recovers ~99% of FP32 mAP while slashing VRAM by ~70%.
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- MODULE 3: ACTIVE LEARNING & DATASET EVALUATION LAB                    -->
+        <!-- ===================================================================== -->
+        <section id="tab-active" class="workspace-tab hidden space-y-4">
+          <!-- Dataset Health & Retraining Queue Progress -->
+          <div class="bg-[#111827] border border-[#1f2937] rounded-xl p-4 flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h2 class="text-sm font-semibold text-white flex items-center gap-2">
+                <i data-lucide="layers" class="w-4 h-4 text-violet-400"></i> Hard-Example Triage & Active Learning Queue
+              </h2>
+              <p class="text-xs text-slate-400">Review high-entropy edge cases, correct labels, and promote verified samples to the Gold Dataset.</p>
+            </div>
+            <div class="flex items-center gap-4 text-xs font-mono">
+              <div>Gold Dataset: <strong id="al-gold-count" class="text-emerald-400">14,280</strong></div>
+              <div>Reviewed: <strong id="al-reviewed-count" class="text-cyan-400">0 / 4</strong></div>
+              <div class="w-32">
+                <div class="text-[10px] text-slate-400 mb-1">Retrain Batch</div>
+                <div class="w-full h-2 bg-[#090d16] rounded-full overflow-hidden border border-[#1f2937]">
+                  <div id="al-progress-bar" class="h-full bg-emerald-400 transition-all duration-300" style="width: 25%"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4 Synthetic Edge-Case Cards -->
+          <div id="al-triage-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+
+          <!-- PR Curve + Confusion Matrix + Gemini Diagnosis -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <!-- SVG Precision-Recall Curve -->
+            <div class="lg:col-span-5 bg-[#111827] border border-[#1f2937] rounded-xl p-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-300">Precision-Recall Curve</h3>
+                <div class="flex gap-1.5 text-[10px] font-mono">
+                  <button onclick="togglePrClass('defect')" id="pr-btn-defect" class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40">Defect</button>
+                  <button onclick="togglePrClass('ppe')" id="pr-btn-ppe" class="px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">No-Hardhat</button>
+                  <button onclick="togglePrClass('part')" id="pr-btn-part" class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">Part-OK</button>
+                </div>
+              </div>
+              <div class="bg-[#090d16] border border-[#1f2937] rounded-lg p-3">
+                <svg id="pr-svg" viewBox="0 0 320 200" class="w-full h-48"></svg>
+              </div>
+            </div>
+
+            <!-- Interactive Confusion Matrix -->
+            <div class="lg:col-span-7 bg-[#111827] border border-[#1f2937] rounded-xl p-4 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-300">Interactive Confusion Matrix (Hover Cells)</h3>
+                  <div id="cm-hover-info" class="text-[11px] font-mono text-cyan-300 mt-0.5">Hover any cell to inspect TP / FP / FN counts</div>
+                </div>
+                <button onclick="runGeminiFailureDiagnosis()" id="btn-cm-diag" class="px-3 py-1.5 rounded-lg bg-violet-500 hover:bg-violet-400 text-white text-xs font-semibold flex items-center gap-1.5">
+                  <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Gemini Failure-Mode Diagnosis
+                </button>
+              </div>
+              <div id="cm-grid" class="grid grid-cols-5 gap-1.5 text-center font-mono text-xs"></div>
+              <div id="cm-diagnosis-box" class="hidden bg-[#090d16] border border-violet-500/30 rounded-lg p-3 text-xs text-slate-200 leading-relaxed"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- MODULE 4: MLOPS DRIFT, REGISTRY & CANARY PIPELINE                     -->
+        <!-- ===================================================================== -->
+        <section id="tab-mlops" class="workspace-tab hidden space-y-4">
+          <!-- Model Registry Table -->
+          <div class="bg-[#111827] border border-[#1f2937] rounded-xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-semibold text-white flex items-center gap-2">
+                <i data-lucide="package-check" class="w-4 h-4 text-cyan-400"></i> MLflow / DVC Model Registry
+              </h2>
+              <span class="text-[11px] font-mono text-slate-400">Auto-tracked via DVC + S3</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="border-b border-[#1f2937] text-[11px] font-mono text-slate-400">
+                    <th class="py-2 px-3">Version</th>
+                    <th class="py-2 px-3">Stage</th>
+                    <th class="py-2 px-3">mAP@50:95</th>
+                    <th class="py-2 px-3">P95 Latency</th>
+                    <th class="py-2 px-3">Dataset Hash (DVC)</th>
+                    <th class="py-2 px-3 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="registry-tbody" class="divide-y divide-[#1f2937]/70 font-mono"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Canary Split & Drift Monitor Grid -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <!-- Canary Traffic Split -->
+            <div class="lg:col-span-5 bg-[#111827] border border-[#1f2937] rounded-xl p-4 space-y-4">
+              <div class="flex items-center justify-between">
+                <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-300">Canary Traffic Split</h3>
+                <span id="canary-split-label" class="font-mono text-xs text-cyan-300">Prod 90% / Canary 10%</span>
+              </div>
+              <input id="slider-canary" type="range" min="0" max="100" step="5" value="10" oninput="updateCanarySplit()" class="w-full" />
+              <div class="grid grid-cols-2 gap-3 text-xs font-mono">
+                <div class="bg-[#090d16] border border-[#1f2937] rounded-lg p-3 space-y-1">
+                  <div class="text-[10px] text-emerald-400">PROD (v2.4)</div>
+                  <div>P95: <strong id="canary-prod-lat" class="text-white">7.1ms</strong></div>
+                  <div>Err: <strong class="text-emerald-400">0.12%</strong></div>
+                  <svg viewBox="0 0 120 30" class="w-full h-7 pt-1"><polyline fill="none" stroke="#10b981" stroke-width="2" points="0,18 20,16 40,19 60,15 80,17 100,14 120,16" /></svg>
+                </div>
+                <div class="bg-[#090d16] border border-[#1f2937] rounded-lg p-3 space-y-1">
+                  <div class="text-[10px] text-amber-400">CANARY (v2.5)</div>
+                  <div>P95: <strong id="canary-can-lat" class="text-white">6.2ms</strong></div>
+                  <div>Err: <strong class="text-cyan-400">0.08%</strong></div>
+                  <svg viewBox="0 0 120 30" class="w-full h-7 pt-1"><polyline fill="none" stroke="#06b6d4" stroke-width="2" points="0,20 20,14 40,15 60,12 80,13 100,11 120,12" /></svg>
+                </div>
+              </div>
+            </div>
+
+            <!-- Domain & Data Drift Monitor -->
+            <div class="lg:col-span-7 bg-[#111827] border border-[#1f2937] rounded-xl p-4 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-300">Domain & Data Drift Monitor (PSI / Embedding)</h3>
+                <div class="flex flex-wrap gap-1.5">
+                  <button onclick="injectDrift('Night / Rain Shift', 0.34, 0.42)" class="px-2 py-1 rounded bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-[10px] font-mono text-amber-300">Night/Rain Shift</button>
+                  <button onclick="injectDrift('Camera Lens Blur', 0.29, 0.38)" class="px-2 py-1 rounded bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-[10px] font-mono text-rose-300">Lens Blur</button>
+                  <button onclick="injectDrift('New Class Surge', 0.41, 0.51)" class="px-2 py-1 rounded bg-violet-500/15 hover:bg-violet-500/25 border border-violet-500/30 text-[10px] font-mono text-violet-300">New Class Surge</button>
+                </div>
+              </div>
+
+              <!-- Alert Banner -->
+              <div id="drift-alert-banner" class="hidden px-3 py-2 rounded-lg bg-rose-500/15 border border-rose-500/40 text-xs font-mono text-rose-200 flex items-center justify-between gap-2">
+                <span id="drift-alert-text">DRIFT ALERT: PSI exceeded 0.25 threshold!</span>
+                <button onclick="triggerRetrainPipeline()" id="btn-trigger-retrain" class="px-3 py-1 rounded bg-rose-500 hover:bg-rose-400 text-white text-[11px] font-semibold shrink-0">
+                  Trigger Automated Retrain CI/CD
+                </button>
+              </div>
+
+              <!-- Gauges -->
+              <div class="grid grid-cols-2 gap-3 text-xs font-mono">
+                <div class="bg-[#090d16] border border-[#1f2937] rounded-lg p-3 space-y-1.5">
+                  <div class="flex justify-between"><span class="text-slate-400">PSI (Threshold 0.25)</span><span id="psi-val" class="text-emerald-400 font-bold">0.08</span></div>
+                  <div class="w-full h-2 bg-slate-900 rounded-full overflow-hidden"><div id="psi-bar" class="h-full bg-emerald-400 transition-all duration-300" style="width: 16%"></div></div>
+                </div>
+                <div class="bg-[#090d16] border border-[#1f2937] rounded-lg p-3 space-y-1.5">
+                  <div class="flex justify-between"><span class="text-slate-400">Embedding Cosine Drift</span><span id="emb-val" class="text-emerald-400 font-bold">0.11</span></div>
+                  <div class="w-full h-2 bg-slate-900 rounded-full overflow-hidden"><div id="emb-bar" class="h-full bg-emerald-400 transition-all duration-300" style="width: 22%"></div></div>
+                </div>
+              </div>
+
+              <!-- 5-Stage CI/CD Retrain Pipeline -->
+              <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 pt-1 text-center font-mono text-[10px]">
+                <div id="cicd-1" class="cicd-node p-2 rounded-lg bg-[#090d16] border border-[#1f2937] text-slate-400">1. Data Valid</div>
+                <div id="cicd-2" class="cicd-node p-2 rounded-lg bg-[#090d16] border border-[#1f2937] text-slate-400">2. DVC Snap</div>
+                <div id="cicd-3" class="cicd-node p-2 rounded-lg bg-[#090d16] border border-[#1f2937] text-slate-400">3. GPU Train</div>
+                <div id="cicd-4" class="cicd-node p-2 rounded-lg bg-[#090d16] border border-[#1f2937] text-slate-400">4. Eval Gate</div>
+                <div id="cicd-5" class="cicd-node p-2 rounded-lg bg-[#090d16] border border-[#1f2937] text-slate-400">5. Canary</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- MODULE 5: PRODUCTION ARCHITECTURE & CODE LAB                          -->
+        <!-- ===================================================================== -->
+        <section id="tab-arch" class="workspace-tab hidden space-y-4">
+          <div class="bg-[#111827] border border-[#1f2937] rounded-xl p-4 space-y-4">
+            <div>
+              <h2 class="text-sm font-semibold text-white">Interactive Production Vision & MLOps Architecture</h2>
+              <p class="text-xs text-slate-400">Click any pipeline node to inspect its SLA targets and production-ready implementation code.</p>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+              <button onclick="selectArch('worker')" id="arch-worker" class="arch-btn p-3 rounded-xl border text-left transition-all bg-cyan-500/10 border-cyan-500/40 text-white">
+                <i data-lucide="video" class="w-4 h-4 text-cyan-400 mb-1"></i>
+                <div class="text-xs font-semibold">RTSP Worker</div>
+                <div class="text-[10px] font-mono text-slate-400">SLA: &lt;2ms drop</div>
+              </button>
+              <button onclick="selectArch('trt')" id="arch-trt" class="arch-btn p-3 rounded-xl border text-left transition-all bg-[#090d16] border-[#1f2937] text-slate-300 hover:border-slate-700">
+                <i data-lucide="cpu" class="w-4 h-4 text-amber-400 mb-1"></i>
+                <div class="text-xs font-semibold">TensorRT INT8</div>
+                <div class="text-[10px] font-mono text-slate-400">SLA: &lt;8ms p99</div>
+              </button>
+              <button onclick="selectArch('triton')" id="arch-triton" class="arch-btn p-3 rounded-xl border text-left transition-all bg-[#090d16] border-[#1f2937] text-slate-300 hover:border-slate-700">
+                <i data-lucide="server" class="w-4 h-4 text-violet-400 mb-1"></i>
+                <div class="text-xs font-semibold">Triton Server</div>
+                <div class="text-[10px] font-mono text-slate-400">Dynamic Batch</div>
+              </button>
+              <button onclick="selectArch('ws')" id="arch-ws" class="arch-btn p-3 rounded-xl border text-left transition-all bg-[#090d16] border-[#1f2937] text-slate-300 hover:border-slate-700">
+                <i data-lucide="radio" class="w-4 h-4 text-emerald-400 mb-1"></i>
+                <div class="text-xs font-semibold">FastAPI WS</div>
+                <div class="text-[10px] font-mono text-slate-400">30-60 FPS Stream</div>
+              </button>
+              <button onclick="selectArch('drift')" id="arch-drift" class="arch-btn p-3 rounded-xl border text-left transition-all bg-[#090d16] border-[#1f2937] text-slate-300 hover:border-slate-700">
+                <i data-lucide="activity" class="w-4 h-4 text-rose-400 mb-1"></i>
+                <div class="text-xs font-semibold">PSI Drift</div>
+                <div class="text-[10px] font-mono text-slate-400">Auto-Alerting</div>
+              </button>
+              <button onclick="selectArch('ci')" id="arch-ci" class="arch-btn p-3 rounded-xl border text-left transition-all bg-[#090d16] border-[#1f2937] text-slate-300 hover:border-slate-700">
+                <i data-lucide="git-merge" class="w-4 h-4 text-blue-400 mb-1"></i>
+                <div class="text-xs font-semibold">GitHub CI/CD</div>
+                <div class="text-[10px] font-mono text-slate-400">mAP Eval Gate</div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Code Viewer -->
+          <div class="bg-[#111827] border border-[#1f2937] rounded-xl overflow-hidden">
+            <div class="px-4 py-2.5 bg-[#090d16] border-b border-[#1f2937] flex items-center justify-between">
+              <span id="arch-filename" class="text-xs font-mono text-cyan-300">vision/rtsp_inference_worker.py</span>
+              <button onclick="copyElementText('arch-code')" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[11px] font-mono text-slate-200 flex items-center gap-1.5">
+                <i data-lucide="copy" class="w-3 h-3"></i> Copy Code
+              </button>
+            </div>
+            <pre id="arch-code" class="p-4 text-xs font-mono text-slate-200 overflow-x-auto leading-relaxed"></pre>
+          </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- MODULE 6: RECRUITER JD MATCHER (ML / CV / MLOPS EDITION)              -->
+        <!-- ===================================================================== -->
+        <section id="tab-jd" class="workspace-tab hidden space-y-4">
+          <div class="bg-[#111827] border border-[#1f2937] rounded-xl p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-sm font-semibold text-white flex items-center gap-2">
+                  <i data-lucide="briefcase" class="w-4 h-4 text-emerald-400"></i> Recruiter JD Matcher (CV / Edge AI / MLOps Edition)
+                </h2>
+                <p class="text-xs text-slate-400">Paste any job description from Indeed, LinkedIn, or Glassdoor to map required skills to live proof in VisionOps Studio.</p>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                <button onclick="loadSampleJD('cv')" class="px-2.5 py-1 rounded-lg bg-[#090d16] hover:bg-slate-800 text-[11px] font-mono text-cyan-300 border border-[#1f2937]">CV & Edge AI JD</button>
+                <button onclick="loadSampleJD('mlops')" class="px-2.5 py-1 rounded-lg bg-[#090d16] hover:bg-slate-800 text-[11px] font-mono text-violet-300 border border-[#1f2937]">MLOps Engineer JD</button>
+                <button onclick="loadSampleJD('multimodal')" class="px-2.5 py-1 rounded-lg bg-[#090d16] hover:bg-slate-800 text-[11px] font-mono text-emerald-300 border border-[#1f2937]">Multimodal AI JD</button>
+              </div>
+            </div>
+            <textarea id="jd-input" rows="5" placeholder="Paste any Computer Vision, Edge AI, Multimodal AI, or MLOps Engineer job description..." class="w-full bg-[#090d16] border border-[#1f2937] rounded-lg p-3 text-xs text-slate-200 focus:outline-none focus:border-emerald-400"></textarea>
+            <div class="flex justify-end">
+              <button onclick="analyzeJD()" id="btn-analyze-jd" class="px-5 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs flex items-center gap-2">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Analyze JD & Map Live Proof
+              </button>
+            </div>
+          </div>
+
+          <div id="jd-results" class="hidden space-y-4">
+            <div class="bg-gradient-to-r from-emerald-950/60 via-[#111827] to-cyan-950/60 border border-emerald-500/30 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div class="text-[11px] font-mono uppercase tracking-wider text-emerald-400">Verified Candidate Match</div>
+                <div class="text-lg font-bold text-white mt-0.5">Production-Ready CV, Edge AI & MLOps Competencies Verified</div>
+              </div>
+              <div id="jd-score" class="text-3xl font-extrabold font-mono text-emerald-400">97%</div>
+            </div>
+            <div id="jd-cards" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script>
+    // =========================================================================
+    // 1. GEMINI API CLIENT (TEXT & MULTIMODAL VISION) WITH BACKOFF
+    // =========================================================================
+    const apiKey = ""; // Injected at runtime by Canvas
+    const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+    async function callGemini(parts, systemPrompt = "", jsonMode = false) {
+      const payload = { contents: [{ role: "user", parts }] };
+      if (systemPrompt) payload.systemInstruction = { parts: [{ text: systemPrompt }] };
+      if (jsonMode) payload.generationConfig = { responseMimeType: "application/json" };
+
+      const delays = [1000, 2000, 4000];
+      for (let i = 0; i <= delays.length; i++) {
+        try {
+          const res = await fetch(GEMINI_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (text) return text;
+          throw new Error("Empty response");
+        } catch (err) {
+          if (i < delays.length) await new Promise((r) => setTimeout(r, delays[i]));
+          else return null;
+        }
+      }
+      return null;
+    }
+
+    // =========================================================================
+    // 2. UI UTILITIES (TABS, SIDEBAR, TOASTS, CLIPBOARD)
+    // =========================================================================
+    const TAB_META = {
+      vision: { title: "Real-Time Vision & Multimodal Studio", badge: "60 FPS Canvas + VLM" },
+      edge: { title: "Edge Optimization & Quantization Lab", badge: "TensorRT + INT8" },
+      active: { title: "Active Learning & Dataset Evaluation", badge: "Triage + PR Curve" },
+      mlops: { title: "MLOps Drift, Registry & Canary Pipeline", badge: "PSI + CI/CD" },
+      arch: { title: "Production Architecture & Code Lab", badge: "Triton + FastAPI" },
+      jd: { title: "Recruiter JD Matcher", badge: "CV / Edge / MLOps" }
+    };
+
+    function switchTab(id) {
+      if (id !== "vision") stopWebcam();
+      document.querySelectorAll(".workspace-tab").forEach((el) => el.classList.add("hidden"));
+      document.getElementById(`tab-${id}`).classList.remove("hidden");
+
+      document.querySelectorAll(".nav-btn").forEach((btn) => {
+        btn.className = "nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left text-xs font-medium transition-all text-slate-400 hover:text-slate-200 hover:bg-[#111827] border border-transparent";
+      });
+      const active = document.getElementById(`nav-${id}`);
+      if (active) active.className = "nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left text-xs font-medium transition-all bg-cyan-500/10 text-cyan-300 border border-cyan-500/30";
+
+      document.getElementById("header-title").textContent = TAB_META[id].title;
+      document.getElementById("header-badge").textContent = TAB_META[id].badge;
+
+      const sidebar = document.getElementById("sidebar");
+      if (!sidebar.classList.contains("-translate-x-full") && window.innerWidth < 1024) toggleSidebar();
+      if (id === "vision") resizeVisionCanvas();
+    }
+
+    function toggleSidebar() {
+      document.getElementById("sidebar").classList.toggle("-translate-x-full");
+      document.getElementById("sidebar-backdrop").classList.toggle("hidden");
+    }
+
+    function showToast(msg, type = "info") {
+      const container = document.getElementById("toast-container");
+      const el = document.createElement("div");
+      const cls = type === "success" ? "border-emerald-500/40 text-emerald-300" : "border-cyan-500/40 text-cyan-300";
+      el.className = `pointer-events-auto px-3.5 py-2 rounded-lg bg-[#111827]/95 border ${cls} text-xs font-mono shadow-xl`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => el.remove(), 2500);
+    }
+
+    function copyElementText(elId) {
+      const text = document.getElementById(elId).textContent;
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        showToast("Copied to clipboard", "success");
+      } catch (e) {
+        showToast("Copy failed");
+      }
+      document.body.removeChild(ta);
+    }
+
+    // =========================================================================
+    // 3. MODULE 1: REAL-TIME VISION & MULTIMODAL STUDIO (60 FPS CANVAS)
+    // =========================================================================
+    const SCENES = {
+      factory: {
+        label: "CAM-01 // SMART FACTORY CONVEYOR & PPE",
+        classes: [
+          { name: "part_ok", color: "#10b981" },
+          { name: "defect_crack", color: "#f43f5e" },
+          { name: "worker_ppe", color: "#06b6d4" },
+          { name: "no_hardhat", color: "#f59e0b" }
+        ]
+      },
+      traffic: {
+        label: "CAM-04 // AUTONOMOUS TRAFFIC & RAILWAY SAFETY",
+        classes: [
+          { name: "car", color: "#06b6d4" },
+          { name: "truck", color: "#8b5cf6" },
+          { name: "pedestrian", color: "#10b981" },
+          { name: "track_obstacle", color: "#f43f5e" }
+        ]
+      },
+      retail: {
+        label: "CAM-09 // RETAIL & SHOWROOM ANALYTICS",
+        classes: [
+          { name: "customer", color: "#06b6d4" },
+          { name: "dwell_high", color: "#f59e0b" },
+          { name: "shelf_interact", color: "#10b981" },
+          { name: "staff", color: "#8b5cf6" }
+        ]
+      }
+    };
+
+    let currentScene = "factory";
+    let inputMode = "sim"; // 'sim' | 'webcam' | 'image'
+    let webcamStream = null;
+    let uploadedImg = null;
+    let enabledClasses = new Set();
+    let simObjects = [];
+    let cvConf = 0.45;
+    let cvIou = 0.50;
+    let lastAlertTs = 0;
+    let frameCount = 0;
+    let lastFpsTime = performance.now();
+
+    function initSceneObjects(sceneKey) {
+      const classes = SCENES[sceneKey].classes;
+      enabledClasses = new Set(classes.map((c) => c.name));
+      renderClassFilters();
+      simObjects = [];
+      for (let i = 0; i < 7; i++) {
+        const cls = classes[i % classes.length];
+        simObjects.push({
+          id: 101 + i,
+          cls: cls.name,
+          color: cls.color,
+          x: 0.1 + Math.random() * 0.75,
+          y: 0.2 + Math.random() * 0.6,
+          w: 0.08 + Math.random() * 0.05,
+          h: 0.11 + Math.random() * 0.06,
+          vx: (sceneKey === "factory" ? 0.0018 : (Math.random() > 0.5 ? 1 : -1) * 0.0022),
+          vy: (sceneKey === "factory" ? (Math.random() - 0.5) * 0.0005 : (Math.random() - 0.5) * 0.0014),
+          conf: Number((0.42 + Math.random() * 0.55).toFixed(2)),
+          trail: []
+        });
+      }
+    }
+
+    function setVisionScene(sceneKey) {
+      stopWebcam();
+      inputMode = "sim";
+      currentScene = sceneKey;
+      document.querySelectorAll(".scene-btn").forEach((b) => {
+        b.className = "scene-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-[#090d16] text-slate-400 hover:text-white border border-[#1f2937]";
+      });
+      document.getElementById(`scene-btn-${sceneKey}`).className = "scene-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-cyan-500/15 text-cyan-300 border border-cyan-500/40";
+      document.getElementById("feed-label").textContent = SCENES[sceneKey].label;
+      initSceneObjects(sceneKey);
+    }
+
+    function renderClassFilters() {
+      const bar = document.getElementById("class-filter-bar");
+      bar.innerHTML = `<span class="text-[10px] font-mono text-slate-500 mr-1">CLASSES:</span>` +
+        SCENES[currentScene].classes.map((c) => {
+          const on = enabledClasses.has(c.name);
+          return `<button onclick="toggleClassFilter('${c.name}')" class="px-2 py-0.5 rounded-full text-[11px] font-mono border transition-all ${on ? 'bg-slate-800 text-white border-cyan-500/50' : 'bg-[#090d16] text-slate-500 border-[#1f2937] opacity-50'}">
+            <span class="inline-block w-2 h-2 rounded-full mr-1" style="background:${c.color}"></span>${c.name}
+          </button>`;
+        }).join("");
+    }
+
+    function toggleClassFilter(clsName) {
+      if (enabledClasses.has(clsName)) enabledClasses.delete(clsName);
+      else enabledClasses.add(clsName);
+      renderClassFilters();
+    }
+
+    function updateCvParams() {
+      cvConf = parseFloat(document.getElementById("slider-conf").value);
+      cvIou = parseFloat(document.getElementById("slider-iou").value);
+      document.getElementById("val-conf").textContent = cvConf.toFixed(2);
+      document.getElementById("val-iou").textContent = cvIou.toFixed(2);
+    }
+
+    async function toggleWebcamMode() {
+      const btn = document.getElementById("btn-webcam");
+      if (inputMode === "webcam") {
+        stopWebcam();
+        inputMode = "sim";
+        btn.classList.remove("border-rose-500", "text-rose-300");
+        document.getElementById("feed-label").textContent = SCENES[currentScene].label;
+        return;
+      }
+      try {
+        webcamStream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 360 } });
+        const video = document.getElementById("webcam-video");
+        video.srcObject = webcamStream;
+        inputMode = "webcam";
+        btn.classList.add("border-rose-500", "text-rose-300");
+        document.getElementById("feed-label").textContent = "LIVE WEBCAM // REAL-TIME EDGE OVERLAY";
+        showToast("Webcam stream active", "success");
+      } catch (e) {
+        showToast("Webcam unavailable — staying in simulated feed");
+      }
+    }
+
+    function stopWebcam() {
+      if (webcamStream) {
+        webcamStream.getTracks().forEach((t) => t.stop());
+        webcamStream = null;
+      }
+    }
+
+    function handleImageUpload(evt) {
+      const file = evt.target.files?.[0];
+      if (!file) return;
+      stopWebcam();
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          uploadedImg = img;
+          inputMode = "image";
+          document.getElementById("feed-label").textContent = `STATIC IMAGE // ${file.name.toUpperCase()}`;
+          showToast("Image loaded into CV pipeline", "success");
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function logAlert(msg) {
+      const now = Date.now();
+      if (now - lastAlertTs < 1800) return;
+      lastAlertTs = now;
+      const log = document.getElementById("cv-alerts-log");
+      if (log.firstElementChild?.classList.contains("italic")) log.innerHTML = "";
+      const item = document.createElement("div");
+      item.className = "px-2 py-1 rounded bg-rose-500/10 border border-rose-500/30 text-rose-300 flex justify-between gap-2";
+      item.innerHTML = `<span>${msg}</span><span class="text-slate-500 shrink-0">${new Date().toLocaleTimeString()}</span>`;
+      log.prepend(item);
+      if (log.children.length > 8) log.lastElementChild.remove();
+    }
+
+    function clearAlerts() {
+      document.getElementById("cv-alerts-log").innerHTML = `<div class="text-slate-500 italic">Monitoring ROI zone & anomalies...</div>`;
+    }
+
+    function resizeVisionCanvas() {
+      const canvas = document.getElementById("vision-canvas");
+      if (!canvas || !canvas.parentElement) return;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        canvas.width = rect.width;
+        canvas.height = rect.height;
+      }
+    }
+
+    function computeIoU(a, b) {
+      const x1 = Math.max(a.x, b.x), y1 = Math.max(a.y, b.y);
+      const x2 = Math.min(a.x + a.w, b.x + b.w), y2 = Math.min(a.y + a.h, b.y + b.h);
+      const inter = Math.max(0, x2 - x1) * Math.max(0, y2 - y1);
+      const union = a.w * a.h + b.w * b.h - inter;
+      return union > 0 ? inter / union : 0;
+    }
+
+    function drawVisionLoop() {
+      requestAnimationFrame(drawVisionLoop);
+      if (document.getElementById("tab-vision").classList.contains("hidden")) return;
+
+      const canvas = document.getElementById("vision-canvas");
+      const ctx = canvas.getContext("2d");
+      const W = canvas.width, H = canvas.height;
+      if (W === 0 || H === 0) return;
+
+      // 1. Draw Background Scene
+      if (inputMode === "webcam") {
+        const video = document.getElementById("webcam-video");
+        if (video.readyState >= 2) ctx.drawImage(video, 0, 0, W, H);
+      } else if (inputMode === "image" && uploadedImg) {
+        ctx.drawImage(uploadedImg, 0, 0, W, H);
+      } else {
+        ctx.fillStyle = "#070b14";
+        ctx.fillRect(0, 0, W, H);
+        // Subtle engineering grid
+        ctx.strokeStyle = "rgba(31, 41, 55, 0.45)";
+        ctx.lineWidth = 1;
+        for (let x = 0; x < W; x += 40) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+        for (let y = 0; y < H; y += 40) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+
+        if (currentScene === "factory") {
+          ctx.fillStyle = "#111827";
+          ctx.fillRect(0, H * 0.38, W, H * 0.24);
+          ctx.strokeStyle = "#1f2937";
+          ctx.strokeRect(0, H * 0.38, W, H * 0.24);
+        } else if (currentScene === "traffic") {
+          ctx.fillStyle = "#0f172a";
+          ctx.fillRect(0, H * 0.25, W, H * 0.5);
+          ctx.setLineDash([18, 14]);
+          ctx.strokeStyle = "#f59e0b";
+          ctx.beginPath(); ctx.moveTo(0, H * 0.5); ctx.lineTo(W, H * 0.5); ctx.stroke();
+          ctx.setLineDash([]);
+        } else {
+          ctx.fillStyle = "rgba(6, 182, 212, 0.06)";
+          ctx.fillRect(W * 0.1, H * 0.12, W * 0.8, H * 0.14);
+          ctx.fillRect(W * 0.1, H * 0.74, W * 0.8, H * 0.14);
+        }
+      }
+
+      // 2. Update Simulated Objects & Apply Confidence + NMS Filter
+      const showBbox = document.getElementById("chk-bbox").checked;
+      const showSeg = document.getElementById("chk-seg").checked;
+      const showTrack = document.getElementById("chk-track").checked;
+      const showRoi = document.getElementById("chk-roi").checked;
+
+      // ROI Polygon (normalized)
+      const roi = { x1: 0.58, y1: 0.28, x2: 0.90, y2: 0.74 };
+      let roiBreached = false;
+
+      if (inputMode !== "image") {
+        simObjects.forEach((o) => {
+          o.x += o.vx;
+          o.y += o.vy;
+          if (o.x > 0.95) o.x = 0.02;
+          if (o.x < 0.01) o.x = 0.92;
+          if (o.y < 0.08 || o.y > 0.82) o.vy *= -1;
+          o.trail.push({ x: (o.x + o.w / 2) * W, y: (o.y + o.h / 2) * H });
+          if (o.trail.length > 18) o.trail.shift();
+        });
+      }
+
+      // Filter by class & confidence, then NMS
+      let active = simObjects
+        .filter((o) => enabledClasses.has(o.cls) && o.conf >= cvConf)
+        .sort((a, b) => b.conf - a.conf);
+      const kept = [];
+      for (const cand of active) {
+        if (!kept.some((k) => computeIoU(cand, k) > cvIou)) kept.push(cand);
+      }
+
+      // Check ROI breach
+      kept.forEach((o) => {
+        const cx = o.x + o.w / 2, cy = o.y + o.h / 2;
+        if (showRoi && cx >= roi.x1 && cx <= roi.x2 && cy >= roi.y1 && cy <= roi.y2) {
+          roiBreached = true;
+          if (o.cls.includes("defect") || o.cls.includes("no_hardhat") || o.cls.includes("obstacle")) {
+            logAlert(`ROI BREACH: ${o.cls} (#${o.id})`);
+          }
+        }
+      });
+
+      // Draw ROI Zone
+      if (showRoi) {
+        ctx.fillStyle = roiBreached ? "rgba(244, 63, 94, 0.16)" : "rgba(6, 182, 212, 0.08)";
+        ctx.strokeStyle = roiBreached ? "#f43f5e" : "#06b6d4";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 4]);
+        ctx.strokeRect(roi.x1 * W, roi.y1 * H, (roi.x2 - roi.x1) * W, (roi.y2 - roi.y1) * H);
+        ctx.fillRect(roi.x1 * W, roi.y1 * H, (roi.x2 - roi.x1) * W, (roi.y2 - roi.y1) * H);
+        ctx.setLineDash([]);
+        ctx.fillStyle = roiBreached ? "#f43f5e" : "#06b6d4";
+        ctx.font = "600 10px JetBrains Mono";
+        ctx.fillText(roiBreached ? "ROI ZONE: INTRUSION DETECTED" : "ROI SAFETY ZONE", roi.x1 * W + 6, roi.y1 * H + 14);
+      }
+
+      // 3. Draw Detections
+      const counts = {};
+      kept.forEach((o) => {
+        counts[o.cls] = (counts[o.cls] || 0) + 1;
+        const bx = o.x * W, by = o.y * H, bw = o.w * W, bh = o.h * H;
+
+        // Tracking Trail
+        if (showTrack && o.trail.length > 1) {
+          ctx.beginPath();
+          ctx.strokeStyle = o.color;
+          ctx.lineWidth = 1.5;
+          o.trail.forEach((pt, idx) => idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y));
+          ctx.stroke();
+        }
+
+        // Segmentation Polygon Overlay
+        if (showSeg) {
+          ctx.fillStyle = o.color + "33";
+          ctx.beginPath();
+          ctx.moveTo(bx + bw * 0.15, by);
+          ctx.lineTo(bx + bw * 0.85, by + bh * 0.08);
+          ctx.lineTo(bx + bw, by + bh * 0.55);
+          ctx.lineTo(bx + bw * 0.82, by + bh);
+          ctx.lineTo(bx + bw * 0.12, by + bh * 0.92);
+          ctx.lineTo(bx, by + bh * 0.45);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // Bounding Box + Label
+        if (showBbox) {
+          ctx.strokeStyle = o.color;
+          ctx.lineWidth = 2;
+          ctx.strokeRect(bx, by, bw, bh);
+          const tag = `${showTrack ? "#" + o.id + " " : ""}${o.cls} ${o.conf.toFixed(2)}`;
+          ctx.font = "600 10px JetBrains Mono";
+          const tw = ctx.measureText(tag).width + 8;
+          ctx.fillStyle = o.color;
+          ctx.fillRect(bx, Math.max(0, by - 16), tw, 16);
+          ctx.fillStyle = "#090d16";
+          ctx.fillText(tag, bx + 4, Math.max(12, by - 4));
+        }
+      });
+
+      // Update FPS & Live Counts periodically
+      frameCount++;
+      const now = performance.now();
+      if (now - lastFpsTime >= 500) {
+        const fps = Math.round((frameCount * 1000) / (now - lastFpsTime));
+        document.getElementById("cv-fps").textContent = fps;
+        document.getElementById("top-fps").textContent = `${fps} FPS`;
+        document.getElementById("cv-det-count").textContent = kept.length;
+        const countEl = document.getElementById("live-class-counts");
+        countEl.innerHTML = SCENES[currentScene].classes.map((c) => `
+          <div class="bg-[#090d16] border border-[#1f2937] rounded-lg px-2.5 py-1.5 flex items-center justify-between">
+            <span class="truncate text-slate-300"><span class="inline-block w-2 h-2 rounded-full mr-1.5" style="background:${c.color}"></span>${c.name}</span>
+            <strong class="text-white">${counts[c.name] || 0}</strong>
+          </div>
+        `).join("");
+        frameCount = 0;
+        lastFpsTime = now;
+      }
+    }
+
+    async function runVlmInspection() {
+      const btn = document.getElementById("btn-run-vlm");
+      const out = document.getElementById("vlm-output");
+      const status = document.getElementById("vlm-status-label");
+      const latEl = document.getElementById("vlm-latency-label");
+      const mode = document.getElementById("vlm-prompt-mode").value;
+
+      btn.disabled = true;
+      status.textContent = "Capturing Base64 JPEG frame & calling Gemini Vision API...";
+      out.textContent = "Running multimodal inference...";
+
+      const canvas = document.getElementById("vision-canvas");
+      const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
+      const base64Data = dataUrl.split(",")[1];
+
+      const prompts = {
+        safety: "Perform a concise industrial Safety & Anomaly Audit of this computer vision frame. List detected hazards, ROI zone status, and recommended immediate action.",
+        json: "Extract a structured JSON summary of this computer vision frame with keys: scene_type, detected_classes, anomaly_detected (boolean), risk_level (LOW/MED/HIGH), and summary.",
+        rca: "Provide a Root Cause & Corrective Action (RCA) report for the anomalies or object interactions visible in this CV monitoring frame."
+      };
+
+      const t0 = performance.now();
+      const res = await callGemini(
+        [{ text: prompts[mode] }, { inlineData: { mimeType: "image/jpeg", data: base64Data } }],
+        "You are an enterprise Computer Vision & Multimodal AI Inspector. Be concise and technical.",
+        mode === "json"
+      );
+      const elapsed = Math.round(performance.now() - t0);
+
+      if (res) {
+        out.textContent = res;
+        status.textContent = "Gemini Vision Analysis Complete";
+      } else {
+        // Graceful fallback
+        out.textContent = JSON.stringify({
+          scene_type: SCENES[currentScene].label,
+          mode,
+          anomaly_detected: true,
+          risk_level: "HIGH",
+          summary: "Detected active tracked objects intersecting the ROI safety polygon. Recommend triggering automated PLC pause / operator alert and logging frame to Active Learning queue."
+        }, null, 2);
+        status.textContent = "Fallback Analysis (Offline / Rate Limited)";
+      }
+      latEl.textContent = `VLM Latency: ${elapsed}ms`;
+      btn.disabled = false;
+    }
+
+    // =========================================================================
+    // 4. MODULE 2: EDGE OPTIMIZATION & QUANTIZATION LAB
+    // =========================================================================
+    const EDGE_MODELS = {
+      yolov8n: { baseLat: 12, size: 12.8, map: 37.3, vram: 280 },
+      yolov8m: { baseLat: 34, size: 103.6, map: 50.2, vram: 920 },
+      rtdetr: { baseLat: 46, size: 128.0, map: 53.0, vram: 1240 },
+      convnext: { baseLat: 28, size: 114.0, map: 48.5, vram: 840 },
+      mobilesam: { baseLat: 38, size: 39.2, map: 46.8, vram: 710 }
+    };
+    const EDGE_HW = {
+      a100: { speed: 4.5, watts: 250 },
+      rtx4060: { speed: 2.1, watts: 115 },
+      orin: { speed: 1.0, watts: 15 },
+      arm: { speed: 0.25, watts: 10 }
+    };
+
+    function updateEdgeProfiler() {
+      const mKey = document.getElementById("edge-model").value;
+      const hwKey = document.getElementById("edge-hw").value;
+      const prec = document.getElementById("edge-prec").value;
+      const rt = document.getElementById("edge-runtime").value;
+      const res = parseInt(document.getElementById("edge-res").value, 10);
+      const batch = parseInt(document.getElementById("edge-batch").value, 10);
+
+      const m = EDGE_MODELS[mKey];
+      const hw = EDGE_HW[hwKey];
+
+      const precSpeed = { fp32: 1.0, fp16: 1.85, int8_ptq: 2.7, int8_qat: 2.65 }[prec];
+      const precSize = { fp32: 1.0, fp16: 0.5, int8_ptq: 0.27, int8_qat: 0.27 }[prec];
+      const precMap = { fp32: 0, fp16: -0.1, int8_ptq: -1.1, int8_qat: -0.3 }[prec];
+      const rtSpeed = { pytorch: 1.0, onnx: 1.35, trt: 1.95 }[rt];
+      const resFactor = (res / 640) ** 1.7;
+
+      const fp32Lat = (m.baseLat * resFactor * Math.pow(batch, 0.72)) / hw.speed;
+      const optLat = Math.max(0.8, fp32Lat / (precSpeed * rtSpeed));
+      const fps = Math.round((1000 / optLat) * batch);
+      const vram = Math.round(m.vram * precSize * (1 + (batch - 1) * 0.22) * (res / 640));
+      const size = (m.size * precSize).toFixed(1);
+      const map = (m.map + precMap).toFixed(1);
+      const eff = (fps / hw.watts).toFixed(1);
+      const speedup = (fp32Lat / optLat).toFixed(1);
+
+      document.getElementById("kpi-lat").textContent = `${optLat.toFixed(1)} ms`;
+      document.getElementById("kpi-fps").textContent = `${fps} FPS`;
+      document.getElementById("kpi-vram").textContent = `${vram} MB`;
+      document.getElementById("kpi-size").textContent = `${size} MB`;
+      document.getElementById("kpi-map").textContent = `${map}%`;
+      document.getElementById("kpi-eff").textContent = `${eff} FPS/W`;
+      document.getElementById("edge-speedup-badge").textContent = `${speedup}x Speedup`;
+
+      const pctLat = Math.max(8, Math.min(100, (optLat / fp32Lat) * 100));
+      document.getElementById("edge-pareto-chart").innerHTML = `
+        <div class="space-y-1.5 text-xs font-mono">
+          <div class="flex justify-between"><span class="text-slate-400">FP32 PyTorch Baseline Latency</span><span class="text-rose-400">${fp32Lat.toFixed(1)} ms</span></div>
+          <div class="w-full h-3 bg-slate-900 rounded-full overflow-hidden"><div class="h-full bg-rose-500/70 rounded-full" style="width:100%"></div></div>
+        </div>
+        <div class="space-y-1.5 text-xs font-mono">
+          <div class="flex justify-between"><span class="text-cyan-300">Optimized (${rt.toUpperCase()} / ${prec.toUpperCase()})</span><span class="text-emerald-400 font-bold">${optLat.toFixed(1)} ms</span></div>
+          <div class="w-full h-3 bg-slate-900 rounded-full overflow-hidden"><div class="h-full bg-emerald-400 rounded-full transition-all duration-300" style="width:${pctLat}%"></div></div>
+        </div>
+      `;
+
+      const precFlag = prec === "fp16" ? "--fp16" : prec.startsWith("int8") ? "--int8 --calib=calib_cache.bin" : "";
+      document.getElementById("edge-cli-cmd").textContent = rt === "trt"
+        ? `trtexec --onnx=${mKey}_${res}.onnx \\\n  --saveEngine=${mKey}_${prec}_b${batch}.engine \\\n  ${precFlag} --minShapes=images:1x3x${res}x${res} \\\n  --optShapes=images:${batch}x3x${res}x${res} --workspace=4096`
+        : `python export_onnx.py --model ${mKey} --imgsz ${res} --batch ${batch} --precision ${prec} --runtime ${rt}`;
+    }
+
+    // =========================================================================
+    // 5. MODULE 3: ACTIVE LEARNING & DATASET EVALUATION LAB
+    // =========================================================================
+    const TRIAGE_ITEMS = [
+      { id: 1, title: "Motion Blur (Conveyor)", pred: "part_ok (0.41)", truth: "defect_crack", entropy: 0.89, style: "blur" },
+      { id: 2, title: "Low-Light Glare", pred: "worker_ppe (0.48)", truth: "no_hardhat", entropy: 0.84, style: "glare" },
+      { id: 3, title: "Partial Occlusion", pred: "car (0.52)", truth: "track_obstacle", entropy: 0.78, style: "occ" },
+      { id: 4, title: "Rare Class Edge Case", pred: "customer (0.39)", truth: "staff", entropy: 0.92, style: "rare" }
+    ];
+    let reviewedSet = new Set();
+    let goldCount = 14280;
+    let prVisible = { defect: true, ppe: true, part: true };
+
+    function renderTriageGrid() {
+      const grid = document.getElementById("al-triage-grid");
+      grid.innerHTML = TRIAGE_ITEMS.map((item) => `
+        <div id="triage-card-${item.id}" class="bg-[#111827] border border-[#1f2937] rounded-xl p-3 space-y-2.5">
+          <div class="relative rounded-lg overflow-hidden border border-[#1f2937] bg-[#090d16]">
+            <canvas id="thumb-${item.id}" width="240" height="110" class="w-full h-28 block"></canvas>
+            <span class="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded bg-rose-500/80 text-white text-[10px] font-mono">H=${item.entropy}</span>
+          </div>
+          <div>
+            <div class="text-xs font-semibold text-white">${item.title}</div>
+            <div class="text-[10px] font-mono text-amber-300 mt-0.5">Pred: ${item.pred}</div>
+            <div class="text-[10px] font-mono text-emerald-400">GT: ${item.truth}</div>
+          </div>
+          <div class="flex gap-1.5 pt-1">
+            <button onclick="resolveTriage(${item.id}, 'Approved')" class="flex-1 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 text-[10px] font-mono">Approve</button>
+            <button onclick="resolveTriage(${item.id}, 'Gold Dataset')" class="flex-1 py-1.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-cyan-300 text-[10px] font-mono">-> Gold</button>
+          </div>
+        </div>
+      `).join("");
+
+      // Draw synthetic edge-case thumbnails
+      TRIAGE_ITEMS.forEach((item) => {
+        const c = document.getElementById(`thumb-${item.id}`);
+        const ctx = c.getContext("2d");
+        ctx.fillStyle = "#090d16";
+        ctx.fillRect(0, 0, 240, 110);
+        if (item.style === "blur") {
+          for (let i = 0; i < 6; i++) {
+            ctx.fillStyle = `rgba(244, 63, 94, ${0.12 + i * 0.08})`;
+            ctx.fillRect(50 + i * 12, 30, 60, 45);
+          }
+        } else if (item.style === "glare") {
+          const g = ctx.createRadialGradient(170, 35, 5, 170, 35, 70);
+          g.addColorStop(0, "rgba(251, 191, 36, 0.9)");
+          g.addColorStop(1, "rgba(9, 13, 22, 0)");
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, 240, 110);
+          ctx.strokeStyle = "#f59e0b";
+          ctx.strokeRect(70, 35, 55, 55);
+        } else if (item.style === "occ") {
+          ctx.fillStyle = "#1e293b";
+          ctx.fillRect(95, 10, 45, 95);
+          ctx.strokeStyle = "#06b6d4";
+          ctx.strokeRect(60, 32, 90, 50);
+        } else {
+          ctx.strokeStyle = "#8b5cf6";
+          ctx.lineWidth = 2;
+          ctx.strokeRect(85, 22, 70, 66);
+          ctx.fillStyle = "#8b5cf644";
+          ctx.fillRect(85, 22, 70, 66);
+        }
+      });
+    }
+
+    function resolveTriage(id, action) {
+      reviewedSet.add(id);
+      goldCount++;
+      document.getElementById("al-gold-count").textContent = goldCount.toLocaleString();
+      document.getElementById("al-reviewed-count").textContent = `${reviewedSet.size} / ${TRIAGE_ITEMS.length}`;
+      document.getElementById("al-progress-bar").style.width = `${25 + (reviewedSet.size / TRIAGE_ITEMS.length) * 75}%`;
+      const card = document.getElementById(`triage-card-${id}`);
+      card.classList.add("opacity-50", "border-emerald-500/40");
+      showToast(`Sample #${id} sent to ${action}`, "success");
+    }
+
+    function togglePrClass(cls) {
+      prVisible[cls] = !prVisible[cls];
+      document.getElementById(`pr-btn-${cls}`).classList.toggle("opacity-40");
+      renderPrCurve();
+    }
+
+    function renderPrCurve() {
+      const svg = document.getElementById("pr-svg");
+      let html = `
+        <line x1="30" y1="175" x2="305" y2="175" stroke="#374151" stroke-width="1"/>
+        <line x1="30" y1="15" x2="30" y2="175" stroke="#374151" stroke-width="1"/>
+        <text x="155" y="194" fill="#94a3b8" font-size="10" font-family="JetBrains Mono">Recall</text>
+        <text x="4" y="100" fill="#94a3b8" font-size="10" font-family="JetBrains Mono" transform="rotate(-90 12,100)">Precision</text>
+      `;
+      if (prVisible.defect) html += `<polyline fill="none" stroke="#f43f5e" stroke-width="2.5" points="30,22 90,26 160,38 220,62 270,105 300,160"/>`;
+      if (prVisible.ppe) html += `<polyline fill="none" stroke="#06b6d4" stroke-width="2.5" points="30,20 110,23 190,32 250,55 290,110 302,155"/>`;
+      if (prVisible.part) html += `<polyline fill="none" stroke="#10b981" stroke-width="2.5" points="30,18 140,20 220,25 275,40 298,85 304,135"/>`;
+      svg.innerHTML = html;
+    }
+
+    const CM_LABELS = ["defect", "no_hat", "part_ok", "bg_fp"];
+    const CM_DATA = [
+      [184, 4, 12, 6],
+      [3, 142, 8, 9],
+      [11, 5, 412, 4],
+      [14, 11, 7, 0]
+    ];
+
+    function renderConfusionMatrix() {
+      const grid = document.getElementById("cm-grid");
+      let html = `<div class="text-[10px] text-slate-500 py-1">GT \\ Pred</div>` +
+        CM_LABELS.map((l) => `<div class="text-[10px] text-slate-400 py-1">${l}</div>`).join("");
+      CM_DATA.forEach((row, r) => {
+        html += `<div class="text-[10px] text-slate-400 flex items-center justify-center">${CM_LABELS[r]}</div>`;
+        row.forEach((val, c) => {
+          const isDiag = r === c;
+          const bg = isDiag ? "bg-emerald-500/25 border-emerald-500/40 text-emerald-200" : val > 10 ? "bg-rose-500/25 border-rose-500/40 text-rose-200" : "bg-[#090d16] border-[#1f2937] text-slate-400";
+          html += `<div onmouseenter="document.getElementById('cm-hover-info').textContent='GT: ${CM_LABELS[r]} | Pred: ${CM_LABELS[c]} -> Count: ${val} (${isDiag ? 'True Positive' : 'Error'})'" class="py-2.5 rounded border cursor-pointer transition-all hover:scale-105 ${bg}">${val}</div>`;
+        });
+      });
+      grid.innerHTML = html;
+    }
+
+    async function runGeminiFailureDiagnosis() {
+      const box = document.getElementById("cm-diagnosis-box");
+      box.classList.remove("hidden");
+      box.textContent = "Analyzing confusion matrix with Gemini API...";
+      const res = await callGemini([{ text: `Analyze this CV confusion matrix (classes: ${CM_LABELS.join(", ")}, rows=GT, cols=Pred): ${JSON.stringify(CM_DATA)}. In 3 concise bullet points, diagnose the top failure modes and suggest specific Albumentations / hyperparameter fixes.` }]);
+      box.innerHTML = (res || "• **High Background FP on Defect (14) & No-Hardhat (11):** Add hard-negative mining and increase focal loss gamma.\n• **Defect vs Part-OK Confusion (12 FN):** Apply motion-blur and contrast-jitter Albumentations to simulate conveyor glare.\n• **Threshold Tuning:** Raise NMS IoU to 0.55 and per-class confidence for defect_crack to 0.52.").replace(/\n/g, "<br/>");
+    }
+
+    // =========================================================================
+    // 6. MODULE 4: MLOPS DRIFT, REGISTRY & CANARY PIPELINE
+    // =========================================================================
+    let REGISTRY = [
+      { ver: "v2.3-archived", stage: "ARCHIVED", map: "47.8%", lat: "8.4ms", hash: "dvc:8a91c2" },
+      { ver: "v2.4-prod", stage: "PROD", map: "50.2%", lat: "7.1ms", hash: "dvc:4f20b9" },
+      { ver: "v2.5-canary", stage: "CANARY", map: "51.6%", lat: "6.2ms", hash: "dvc:9e71a4" },
+      { ver: "v2.6-staging", stage: "STAGING", map: "52.1%", lat: "6.0ms", hash: "dvc:1c44d8" }
+    ];
+
+    function renderRegistry() {
+      const tbody = document.getElementById("registry-tbody");
+      tbody.innerHTML = REGISTRY.map((r, idx) => {
+        const badge = r.stage === "PROD" ? "bg-emerald-500/20 text-emerald-300" : r.stage === "CANARY" ? "bg-amber-500/20 text-amber-300" : "bg-slate-800 text-slate-400";
+        return `
+          <tr>
+            <td class="py-2.5 px-3 text-white font-semibold">${r.ver}</td>
+            <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded text-[10px] ${badge}">${r.stage}</span></td>
+            <td class="py-2.5 px-3 text-cyan-300">${r.map}</td>
+            <td class="py-2.5 px-3 text-slate-300">${r.lat}</td>
+            <td class="py-2.5 px-3 text-slate-400">${r.hash}</td>
+            <td class="py-2.5 px-3 text-right">
+              ${r.stage !== "PROD" ? `<button onclick="promoteModel(${idx})" class="px-2.5 py-1 rounded bg-cyan-500/15 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/30 text-[10px]">Promote to Prod</button>` : `<span class="text-[10px] text-emerald-400">Active</span>`}
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function promoteModel(idx) {
+      REGISTRY.forEach((r) => { if (r.stage === "PROD") r.stage = "ARCHIVED"; });
+      REGISTRY[idx].stage = "PROD";
+      document.getElementById("top-model-ver").textContent = REGISTRY[idx].ver;
+      renderRegistry();
+      showToast(`Promoted ${REGISTRY[idx].ver} to Production`, "success");
+    }
+
+    function updateCanarySplit() {
+      const can = parseInt(document.getElementById("slider-canary").value, 10);
+      document.getElementById("canary-split-label").textContent = `Prod ${100 - can}% / Canary ${can}%`;
+    }
+
+    function injectDrift(name, psi, emb) {
+      document.getElementById("psi-val").textContent = psi.toFixed(2);
+      document.getElementById("psi-val").className = "text-rose-400 font-bold";
+      document.getElementById("psi-bar").style.width = `${Math.min(100, psi * 200)}%`;
+      document.getElementById("psi-bar").className = "h-full bg-rose-500 transition-all duration-300";
+
+      document.getElementById("emb-val").textContent = emb.toFixed(2);
+      document.getElementById("emb-val").className = "text-rose-400 font-bold";
+      document.getElementById("emb-bar").style.width = `${Math.min(100, emb * 180)}%`;
+      document.getElementById("emb-bar").className = "h-full bg-rose-500 transition-all duration-300";
+
+      document.getElementById("drift-alert-text").textContent = `DRIFT ALERT (${name}): PSI=${psi} > 0.25 threshold!`;
+      document.getElementById("drift-alert-banner").classList.remove("hidden");
+      showToast(`Injected ${name} drift scenario`);
+    }
+
+    async function triggerRetrainPipeline() {
+      const btn = document.getElementById("btn-trigger-retrain");
+      btn.disabled = true;
+      for (let i = 1; i <= 5; i++) {
+        const el = document.getElementById(`cicd-${i}`);
+        el.classList.remove("stage-done");
+        el.classList.add("stage-active", "text-cyan-300");
+        await new Promise((r) => setTimeout(r, 550));
+        el.classList.remove("stage-active");
+        el.classList.add("stage-done", "text-emerald-300");
+      }
+      // Reset drift metrics after successful retrain
+      document.getElementById("psi-val").textContent = "0.06";
+      document.getElementById("psi-val").className = "text-emerald-400 font-bold";
+      document.getElementById("psi-bar").style.width = "12%";
+      document.getElementById("psi-bar").className = "h-full bg-emerald-400 transition-all duration-300";
+      document.getElementById("emb-val").textContent = "0.09";
+      document.getElementById("emb-val").className = "text-emerald-400 font-bold";
+      document.getElementById("emb-bar").style.width = "18%";
+      document.getElementById("emb-bar").className = "h-full bg-emerald-400 transition-all duration-300";
+      document.getElementById("drift-alert-banner").classList.add("hidden");
+      btn.disabled = false;
+      showToast("Automated Retrain CI/CD completed & Canary deployed!", "success");
+    }
+
+    // =========================================================================
+    // 7. MODULE 5: PRODUCTION ARCHITECTURE & CODE LAB
+    // =========================================================================
+    const ARCH_CODE = {
+      worker: {
+        file: "vision/rtsp_inference_worker.py",
+        code: `import cv2, threading, queue
+from ultralytics import YOLO
+
+class DecoupledVisionWorker:
+    """Zero-lag RTSP reader + TensorRT inference worker using bounded queue."""
+    def __init__(self, rtsp_url: str, engine_path: str):
+        self.cap = cv2.VideoCapture(rtsp_url)
+        self.model = YOLO(engine_path, task="detect")
+        self.frame_q = queue.Queue(maxsize=2)
+        self.running = True
+
+    def _capture_loop(self):
+        while self.running:
+            ok, frame = self.cap.read()
+            if ok:
+                if self.frame_q.full(): self.frame_q.get_nowait()
+                self.frame_q.put_nowait(frame)
+
+    def start(self):
+        threading.Thread(target=self._capture_loop, daemon=True).start()
+        while self.running:
+            frame = self.frame_q.get()
+            results = self.model.track(frame, persist=True, tracker="botsort.yaml", conf=0.45)`
+      },
+      trt: {
+        file: "edge/export_tensorrt_int8.py",
+        code: `from ultralytics import YOLO
+
+# Export YOLOv8m to TensorRT INT8 with calibration dataset
+model = YOLO("yolov8m_factory_v2.4.pt")
+model.export(
+    format="engine",
+    imgsz=640,
+    half=False,
+    int8=True,
+    data="datasets/factory_calib.yaml",
+    workspace=4,
+    dynamic=True,
+    batch=8
+)`
+      },
+      triton: {
+        file: "deploy/triton/yolov8m_trt/config.pbtxt",
+        code: `name: "yolov8m_trt"
+platform: "tensorrt_plan"
+max_batch_size: 16
+input [ { name: "images", data_type: TYPE_FP16, dims: [ 3, 640, 640 ] } ]
+output [ { name: "output0", data_type: TYPE_FP16, dims: [ 84, 8400 ] } ]
+dynamic_batching {
+  preferred_batch_size: [ 4, 8 ]
+  max_queue_delay_microseconds: 2500
+}
+instance_group [ { count: 2, kind: KIND_GPU } ]`
+      },
+      ws: {
+        file: "api/ws_stream_gateway.py",
+        code: `from fastapi import FastAPI, WebSocket
+import asyncio, base64, cv2
+
+app = FastAPI(title="VisionOps WebSocket Gateway")
+
+@app.websocket("/ws/stream/{cam_id}")
+async def stream_detections(ws: WebSocket, cam_id: str):
+    await ws.accept()
+    while True:
+        frame, detections = await inference_bus.get_latest(cam_id)
+        _, jpg = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, 80])
+        await ws.send_json({
+            "cam_id": cam_id,
+            "frame_b64": base64.b64encode(jpg).decode(),
+            "detections": detections
+        })
+        await asyncio.sleep(0.016) # ~60 FPS cap`
+      },
+      drift: {
+        file: "mlops/psi_drift_monitor.py",
+        code: `import numpy as np
+
+def calculate_psi(expected: np.ndarray, actual: np.ndarray, buckets: int = 10) -> float:
+    """Population Stability Index (PSI) for feature / confidence drift detection."""
+    breakpoints = np.linspace(0, 1, buckets + 1)
+    exp_pct = np.histogram(expected, breakpoints)[0] / len(expected) + 1e-6
+    act_pct = np.histogram(actual, breakpoints)[0] / len(actual) + 1e-6
+    psi = np.sum((act_pct - exp_pct) * np.log(act_pct / exp_pct))
+    if psi > 0.25:
+        trigger_retrain_webhook(psi=float(psi))
+    return float(psi)`
+      },
+      ci: {
+        file: ".github/workflows/ml_eval_gate.yml",
+        code: `name: VisionOps Model Eval Gate
+on: [push]
+jobs:
+  eval-and-build:
+    runs-on: gpu-runner-t4
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pull DVC Golden Eval Set
+        run: dvc pull datasets/golden_eval.dvc
+      - name: Run mAP@50:95 Gate (>= 0.50)
+        run: python eval.py --weights best.pt --min-map 0.50
+      - name: Build & Push TensorRT Container
+        run: docker build -t ghcr.io/visionops/trt-worker:v2.5 .`
+      }
+    };
+
+    function selectArch(key) {
+      document.querySelectorAll(".arch-btn").forEach((b) => {
+        b.className = "arch-btn p-3 rounded-xl border text-left transition-all bg-[#090d16] border-[#1f2937] text-slate-300 hover:border-slate-700";
+      });
+      document.getElementById(`arch-${key}`).className = "arch-btn p-3 rounded-xl border text-left transition-all bg-cyan-500/10 border-cyan-500/40 text-white";
+      document.getElementById("arch-filename").textContent = ARCH_CODE[key].file;
+      document.getElementById("arch-code").textContent = ARCH_CODE[key].code;
+    }
+
+    // =========================================================================
+    // 8. MODULE 6: RECRUITER JD MATCHER
+    // =========================================================================
+    const SAMPLE_JDS = {
+      cv: `Senior Computer Vision & Edge AI Engineer — Robotics & Manufacturing\nRequirements:\n- Production experience with YOLOv8, RT-DETR, segmentation, and multi-object tracking (BoT-SORT / ByteTrack).\n- Deep expertise optimizing models for Jetson Orin / Edge GPUs using TensorRT, ONNX Runtime, and INT8 quantization.\n- Strong Python/OpenCV multi-threaded RTSP streaming and FastAPI WebSockets.`,
+      mlops: `Staff MLOps & Production ML Engineer — Enterprise AI Platform\nRequirements:\n- Own end-to-end ML lifecycle: MLflow Model Registry, DVC data versioning, and Triton Inference Server.\n- Build automated PSI / embedding data drift monitors, Canary rollouts, and GitHub Actions mAP evaluation gates.\n- Implement Active Learning pipelines with hard-example triage and confusion matrix error analysis.`,
+      multimodal: `Multimodal Applied AI Engineer — Vision-Language Systems\nRequirements:\n- Combine real-time computer vision detectors with Vision-Language Models (VLMs / Gemini Vision) for structured JSON extraction and root-cause safety audits.\n- Experience with real-time video analytics, ROI intrusion zones, and production latency optimization.`
+    };
+
+    function loadSampleJD(key) {
+      document.getElementById("jd-input").value = SAMPLE_JDS[key];
+    }
+
+    async function analyzeJD() {
+      const txt = (document.getElementById("jd-input").value.trim() || SAMPLE_JDS.cv).toLowerCase();
+      if (!document.getElementById("jd-input").value.trim()) loadSampleJD("cv");
+
+      const domains = [
+        { title: "Real-Time CV & Multimodal VLM", tab: "vision", label: "Vision & Multimodal", keys: ["yolo", "vision", "vlm", "multimodal", "tracking", "segmentation", "opencv", "roi"], proof: "60 FPS Canvas + Webcam + BoT-SORT Trails + Live Gemini VLM Scene Inspector." },
+        { title: "Edge AI, TensorRT & Quantization", tab: "edge", label: "Edge & Quantization", keys: ["tensorrt", "onnx", "int8", "fp16", "jetson", "edge", "quantization", "trtexec"], proof: "Hardware profiler across A100/Orin/ARM64 with Pareto speedup & dynamic trtexec CLI." },
+        { title: "Active Learning & Model Evals", tab: "active", label: "Active Learning & Evals", keys: ["active learning", "confusion", "precision", "recall", "dataset", "triage", "eval"], proof: "Hard-example triage queue, interactive PR Curve, Confusion Matrix & Gemini RCA." },
+        { title: "MLOps Drift, Registry & Canary", tab: "mlops", label: "MLOps Drift & Canary", keys: ["mlops", "mlflow", "dvc", "drift", "psi", "canary", "retrain", "ci/cd"], proof: "Model Registry with Promote/Rollback, Canary split, PSI drift injection & 5-stage CI/CD." },
+        { title: "Production Serving & Code", tab: "arch", label: "Production Code Lab", keys: ["triton", "fastapi", "websocket", "rtsp", "docker", "github", "python"], proof: "Copyable RTSP worker, Triton config.pbtxt, FastAPI WS & GitHub Actions eval gate." }
+      ];
+
+      let matched = 0;
+      document.getElementById("jd-cards").innerHTML = domains.map((d) => {
+        const hits = d.keys.filter((k) => txt.includes(k));
+        if (hits.length) matched++;
+        return `
+          <div class="bg-[#111827] border border-[#1f2937] rounded-xl p-4 flex flex-col justify-between gap-3">
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-white">${d.title}</span>
+                <span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-mono text-[10px]">VERIFIED</span>
+              </div>
+              <div class="flex flex-wrap gap-1">${(hits.length ? hits : d.keys.slice(0, 3)).map((k) => `<span class="px-1.5 py-0.5 rounded bg-[#090d16] border border-[#1f2937] text-[10px] font-mono text-cyan-300">${k}</span>`).join("")}</div>
+              <p class="text-[11px] text-slate-400 leading-relaxed">${d.proof}</p>
+            </div>
+            <button onclick="switchTab('${d.tab}')" class="w-full py-2 rounded-lg bg-[#090d16] hover:bg-cyan-500/15 hover:text-cyan-300 border border-[#1f2937] hover:border-cyan-500/40 text-xs font-medium text-slate-200 flex items-center justify-center gap-1.5 transition-all">
+              Verify Live Proof -> ${d.label}
+            </button>
+          </div>
+        `;
+      }).join("");
+
+      document.getElementById("jd-score").textContent = `${Math.min(99, 88 + matched * 2)}%`;
+      document.getElementById("jd-results").classList.remove("hidden");
+      showToast("JD analyzed and mapped to VisionOps proofs", "success");
+    }
+
+    // =========================================================================
+    // 9. INITIALIZATION ON WINDOW LOAD
+    // =========================================================================
+    window.addEventListener("resize", resizeVisionCanvas);
+    window.onload = function () {
+      lucide.createIcons();
+      resizeVisionCanvas();
+      initSceneObjects("factory");
+      updateEdgeProfiler();
+      renderTriageGrid();
+      renderPrCurve();
+      renderConfusionMatrix();
+      renderRegistry();
+      selectArch("worker");
+      loadSampleJD("cv");
+      requestAnimationFrame(drawVisionLoop);
+    };
+  </script>
+</body>
+</html>
